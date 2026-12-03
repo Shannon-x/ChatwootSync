@@ -15,6 +15,13 @@
             "description": "你的 Chatwoot 实例完整地址，不带末尾斜杠，例如 https://chat.example.com",
             "placeholder": "https://chat.example.com"
         },
+        "chatwoot_internal_url": {
+            "type": "string",
+            "default": "",
+            "label": "Chatwoot 内网地址（可选）",
+            "description": "面板和 Chatwoot 在同一台机器或同一 docker 网络时填，例如 http://chatwoot-web:3000。服务端调用（同步、回填、网站客服校验）优先走它，不绕公网；连不上会自动回落到上面的公网地址。留空则只用公网地址。客服挂件始终用公网地址。",
+            "placeholder": "http://chatwoot-web:3000"
+        },
         "chatwoot_account_id": {
             "type": "string",
             "default": "1",

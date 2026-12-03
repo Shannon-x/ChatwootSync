@@ -100,6 +100,7 @@ class SyncController extends Controller
             'ok' => true,
             'config' => [
                 'chatwoot_base_url' => !empty($config['chatwoot_base_url']),
+                'chatwoot_internal_url' => !empty($config['chatwoot_internal_url']),
                 'chatwoot_account_id' => !empty($config['chatwoot_account_id']),
                 'chatwoot_api_token' => !empty($config['chatwoot_api_token']),
                 'widget_token' => $hasWidgetToken,

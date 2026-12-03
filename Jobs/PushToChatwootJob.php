@@ -45,16 +45,11 @@ class PushToChatwootJob implements ShouldQueue
     {
         $cfg = app(PluginConfigService::class)->getDbConfig('chatwoot_sync');
 
-        $baseUrl = (string) ($cfg['chatwoot_base_url'] ?? '');
-        $apiToken = (string) ($cfg['chatwoot_api_token'] ?? '');
-        $accountId = (string) ($cfg['chatwoot_account_id'] ?? '');
-
-        if ($baseUrl === '' || $apiToken === '' || $accountId === '') {
+        $client = ChatwootClient::fromConfig($cfg);
+        if ($client === null) {
             Log::warning('[ChatwootSync] Job aborted: chatwoot config incomplete');
             return;
         }
-
-        $client = new ChatwootClient($baseUrl, $accountId, $apiToken);
 
         // ----- 1. 拿到 Xboard User（可能为空，表示 no_account 状态）-----
         $user = null;

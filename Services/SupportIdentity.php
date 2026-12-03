@@ -24,10 +24,9 @@ class SupportIdentity
         $contactId = (string) $request->header('X-Chatwoot-Contact-Id');
         abort_unless(ctype_digit($displayId) && (int) $displayId > 0 && ctype_digit($contactId) && (int) $contactId > 0, 403);
 
-        $baseUrl = (string) ($config['chatwoot_base_url'] ?? '');
-        $apiToken = (string) ($config['chatwoot_api_token'] ?? '');
-        abort_unless($baseUrl !== '' && $apiToken !== '', 503);
-        $conversation = (new ChatwootClient($baseUrl, $accountId, $apiToken))->getConversation((int) $displayId, $requireCustomer);
+        $client = ChatwootClient::fromConfig($config);
+        abort_unless($client !== null, 503);
+        $conversation = $client->getConversation((int) $displayId, $requireCustomer);
         abort_unless($conversation && (string) ($conversation['id'] ?? '') === $displayId
             && (string) ($conversation['account_id'] ?? '') === $accountId
             && (string) ($conversation['inbox_id'] ?? '') === $inboxId

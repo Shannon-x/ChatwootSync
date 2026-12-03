@@ -49,6 +49,7 @@ composer dump-autoload   # 让 Laravel 发现 Plugin\ChatwootSync 命名空间
 | 字段 | 从哪获取 |
 |---|---|
 | `chatwoot_base_url` | 你的 Chatwoot 域名，例 `https://chat.example.com` |
+| `chatwoot_internal_url` | 可选。面板和 Chatwoot 同机 / 同 docker 网络时填内网地址，例 `http://chatwoot-web:3000`；服务端调用先走它，连不上自动回落到 `chatwoot_base_url`。Widget 仍用公网域名 |
 | `chatwoot_account_id` | Chatwoot URL 中 `/accounts/N/` 的 N，一般是 `1` |
 | `chatwoot_api_token` | Chatwoot → Profile → Access Token |
 | `widget_token` | Chatwoot → Inboxes → 你的 Website Widget → Website Token |
@@ -186,6 +187,10 @@ php artisan chatwoot:backfill
 
 # 只处理有 email 的（避免无效同步）
 php artisan chatwoot:backfill --only-with-email
+
+# 容错：单个 contact 失败（含连接超时）只计数、继续跑；
+# 失败占比超过 --max-failure-rate（默认 1%）或连续失败 --max-consecutive-failures（默认 25）个才退出码 1
+php artisan chatwoot:backfill --only-with-email --max-failure-rate=2
 ```
 
 ### 8. 启动 Queue Worker
