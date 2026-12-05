@@ -80,9 +80,19 @@ class PushToChatwootJob implements ShouldQueue
         $attrs = AttributeMapper::map($user, $xboardBaseUrl, $this->forceStatus);
 
         // ----- 4. 推送 -----
-        $ok = $client->updateContact($contactId, $attrs);
+        $result = $client->updateContactIfExists($contactId, $attrs);
 
-        if (!$ok) {
+        if ($result === ChatwootClient::CONTACT_MISSING) {
+            // 联系人已被 Chatwoot 删除或合并（多见于网站访客的临时联系人），重试也没用：
+            // 直接结束，不重试、不进 failed_jobs。
+            Log::info('[ChatwootSync] contact gone, skipped', [
+                'user_id' => $this->userId,
+                'contact_id' => $contactId,
+            ]);
+            return;
+        }
+
+        if ($result !== ChatwootClient::CONTACT_UPDATED) {
             // 让 Job 重试（抛异常触发 backoff）
             throw new \RuntimeException("Chatwoot updateContact failed: contact_id={$contactId}");
         }
