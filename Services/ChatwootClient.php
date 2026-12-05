@@ -21,6 +21,11 @@ use Illuminate\Support\Facades\Log;
  */
 class ChatwootClient
 {
+    /** updateContactIfExists 的返回值 */
+    public const CONTACT_UPDATED = 'updated';
+    public const CONTACT_MISSING = 'missing';
+    public const CONTACT_UPDATE_FAILED = 'failed';
+
     /** 建立 TCP 连接的超时（秒）：同机内网毫秒级，公网 Cloudflare 正常也在百毫秒内 */
     private const CONNECT_TIMEOUT_SEC = 5;
 
@@ -101,9 +106,7 @@ class ChatwootClient
      */
     public function updateContact(int $contactId, array $customAttributes): bool
     {
-        $resp = $this->send('PUT', "/api/v1/accounts/{$this->accountId}/contacts/{$contactId}", [
-            'custom_attributes' => $customAttributes,
-        ]);
+        $resp = $this->putContact($contactId, $customAttributes);
 
         if (!$resp->successful()) {
             $this->logFailure('updateContact', $resp, [
@@ -113,6 +116,38 @@ class ChatwootClient
             return false;
         }
         return true;
+    }
+
+    /**
+     * 同 updateContact，但把「联系人已不存在」（HTTP 404）单独区分出来，且不记 warning。
+     * 网站访客的临时联系人常在几分钟内被 Chatwoot 删除或合并，异步任务晚到时就会 404，
+     * 这种情况重试也没用。
+     *
+     * 返回 CONTACT_UPDATED / CONTACT_MISSING / CONTACT_UPDATE_FAILED；连不上时抛 ConnectionException。
+     */
+    public function updateContactIfExists(int $contactId, array $customAttributes): string
+    {
+        $resp = $this->putContact($contactId, $customAttributes);
+
+        if ($resp->successful()) {
+            return self::CONTACT_UPDATED;
+        }
+        if ($resp->status() === 404) {
+            return self::CONTACT_MISSING;
+        }
+
+        $this->logFailure('updateContact', $resp, [
+            'contact_id' => $contactId,
+            'keys' => array_keys($customAttributes),
+        ]);
+        return self::CONTACT_UPDATE_FAILED;
+    }
+
+    private function putContact(int $contactId, array $customAttributes): Response
+    {
+        return $this->send('PUT', "/api/v1/accounts/{$this->accountId}/contacts/{$contactId}", [
+            'custom_attributes' => $customAttributes,
+        ]);
     }
 
     /**

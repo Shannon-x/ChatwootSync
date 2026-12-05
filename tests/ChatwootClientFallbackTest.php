@@ -66,6 +66,33 @@ class ChatwootClientFallbackTest extends TestCase
         $client->updateContact(1, ['xboard_status' => 'active']);
     }
 
+    public function test_update_if_exists_reports_missing_contact_on_404(): void
+    {
+        Http::fake(['http://chatwoot-web:3000/*' => Http::response(['error' => 'Resource could not be found'], 404)]);
+
+        $client = ChatwootClient::fromConfig(self::CONFIG);
+
+        $this->assertSame(ChatwootClient::CONTACT_MISSING, $client->updateContactIfExists(9, ['xboard_status' => 'no_account']));
+    }
+
+    public function test_update_if_exists_reports_other_errors_as_failed(): void
+    {
+        Http::fake(['http://chatwoot-web:3000/*' => Http::response(['error' => 'boom'], 500)]);
+
+        $client = ChatwootClient::fromConfig(self::CONFIG);
+
+        $this->assertSame(ChatwootClient::CONTACT_UPDATE_FAILED, $client->updateContactIfExists(9, ['xboard_status' => 'active']));
+    }
+
+    public function test_update_if_exists_reports_success(): void
+    {
+        Http::fake(['http://chatwoot-web:3000/*' => Http::response(['payload' => []])]);
+
+        $client = ChatwootClient::fromConfig(self::CONFIG);
+
+        $this->assertSame(ChatwootClient::CONTACT_UPDATED, $client->updateContactIfExists(9, ['xboard_status' => 'active']));
+    }
+
     public function test_incomplete_config_returns_null(): void
     {
         $this->assertNull(ChatwootClient::fromConfig(['chatwoot_api_token' => ''] + self::CONFIG));
